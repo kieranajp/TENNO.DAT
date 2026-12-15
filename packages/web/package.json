@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@warframe-tracker/shared": "workspace:*",
-    "bootstrap": "^5.3.3"
+    "bootstrap": "^5.3.9"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
