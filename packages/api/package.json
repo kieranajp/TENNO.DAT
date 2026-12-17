@@ -18,7 +18,7 @@
     "@wfcd/items": "latest",
     "dotenv": "^18.0.10",
     "drizzle-orm": "^0.45.4",
-    "hono": "^5.0.0",
+    "hono": "^5.0.2",
     "openid": "^2.0.19",
     "postgres": "^4.2.0",
     "prom-client": "^15.1.3",
