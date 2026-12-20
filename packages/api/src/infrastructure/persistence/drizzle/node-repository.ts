@@ -1,23 +1,8 @@
 import { eq, sql, and } from 'drizzle-orm'
-import { PLANET_ORDER } from '@warframe-tracker/shared'
 import type { DrizzleDb } from './connection'
 import { nodes, playerNodes } from './schema'
-import type { Node, NodeCompletion } from '../../../domain/entities/node'
-import type { NodeRepository, StarChartProgress, PlanetProgress, NodeWithCompletion } from '../../../domain/ports/node-repository'
-
-function calculatePlanetProgress(planetName: string, nodesList: NodeWithCompletion[]): PlanetProgress {
-  const completed = nodesList.filter(n => n.completed).length
-  const xpEarned = nodesList.filter(n => n.completed).reduce((sum, n) => sum + n.masteryXp, 0)
-  const xpTotal = nodesList.reduce((sum, n) => sum + n.masteryXp, 0)
-  return {
-    name: planetName,
-    completed,
-    total: nodesList.length,
-    xpEarned,
-    xpTotal,
-    nodes: nodesList,
-  }
-}
+import { buildStarChartProgress, type Node, type NodeCompletion, type NodeType } from '../../../domain/entities/node'
+import type { NodeRepository, StarChartProgress } from '../../../domain/ports/node-repository'
 
 export class DrizzleNodeRepository implements NodeRepository {
   constructor(private db: DrizzleDb) {}
@@ -31,7 +16,7 @@ export class DrizzleNodeRepository implements NodeRepository {
         nodeKey: row.nodeKey,
         name: row.name,
         planet: row.planet,
-        nodeType: row.nodeType as 'mission' | 'junction' | 'railjack',
+        nodeType: row.nodeType as NodeType,
         missionType: row.missionType,
         masteryXp: row.masteryXp,
       })
@@ -114,63 +99,18 @@ export class DrizzleNodeRepository implements NodeRepository {
       )
       .orderBy(nodes.planet, nodes.nodeType, nodes.name)
 
-    // Group by planet
-    const planetMap = new Map<string, NodeWithCompletion[]>()
-
-    for (const row of results) {
-      const node: NodeWithCompletion = {
+    return buildStarChartProgress(
+      results.map(row => ({
         id: row.id,
         nodeKey: row.nodeKey,
         name: row.name,
         planet: row.planet,
-        nodeType: row.nodeType as 'mission' | 'junction' | 'railjack',
+        nodeType: row.nodeType as NodeType,
         missionType: row.missionType,
         masteryXp: row.masteryXp,
         completed: (row.completes ?? 0) > 0,
-      }
-
-      if (!planetMap.has(row.planet)) {
-        planetMap.set(row.planet, [])
-      }
-      planetMap.get(row.planet)!.push(node)
-    }
-
-    // Build planet progress array
-    const planets: PlanetProgress[] = []
-    let totalCompletedNodes = 0
-    let totalNodes = 0
-    let totalCompletedXP = 0
-    let totalXP = 0
-
-    const addPlanet = (planetName: string, nodesList: NodeWithCompletion[]) => {
-      const progress = calculatePlanetProgress(planetName, nodesList)
-      planets.push(progress)
-      totalCompletedNodes += progress.completed
-      totalNodes += progress.total
-      totalCompletedXP += progress.xpEarned
-      totalXP += progress.xpTotal
-    }
-
-    for (const planetName of PLANET_ORDER) {
-      const nodesList = planetMap.get(planetName)
-      if (!nodesList || nodesList.length === 0) continue
-      addPlanet(planetName, nodesList)
-    }
-
-    // Add any remaining planets not in the order list
-    for (const [planetName, nodesList] of Array.from(planetMap.entries())) {
-      if ((PLANET_ORDER as readonly string[]).includes(planetName)) continue
-      addPlanet(planetName, nodesList)
-    }
-
-    return {
-      planets,
-      summary: {
-        completedNodes: totalCompletedNodes,
-        totalNodes,
-        completedXP: totalCompletedXP,
-        totalXP,
-      },
-    }
+      })),
+      steelPath
+    )
   }
 }

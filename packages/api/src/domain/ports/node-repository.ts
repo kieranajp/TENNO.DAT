@@ -1,27 +1,11 @@
-import type { Node, NodeCompletion } from '../entities/node'
+import type { Node, NodeCompletion, StarChartProgress } from '../entities/node'
 
-export interface NodeWithCompletion extends Node {
-  completed: boolean
-}
-
-export interface PlanetProgress {
-  name: string
-  completed: number
-  total: number
-  xpEarned: number
-  xpTotal: number
-  nodes: NodeWithCompletion[]
-}
-
-export interface StarChartProgress {
-  planets: PlanetProgress[]
-  summary: {
-    completedNodes: number
-    totalNodes: number
-    completedXP: number
-    totalXP: number
-  }
-}
+export type {
+  NodeWithCompletion,
+  PlanetProgress,
+  SystemProgress,
+  StarChartProgress,
+} from '../entities/node'
 
 export interface NodeRepository {
   findAllAsMap(): Promise<Map<string, Node>>

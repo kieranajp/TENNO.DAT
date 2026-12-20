@@ -1,13 +1,17 @@
+import { inArray, notInArray, sql } from 'drizzle-orm'
+import { REGION_NAMES, getRegion } from '@warframe-tracker/shared'
 import { db, schema } from './connection'
 import { createLogger } from '../../logger'
 import {
   parseRailjackPlanet,
+  isMissionNodeKey,
+  normalisePlanetName,
   JUNCTION_XP,
   DEFAULT_NODE_XP,
   RAILJACK_NODE_XP,
   JUNCTIONS,
-  ZERO_MASTERY_PLANETS,
   ZERO_MASTERY_NODES,
+  TAU_NODE_OVERRIDES,
 } from './seed-utils'
 
 const log = createLogger('SeedNodes')
@@ -49,26 +53,37 @@ async function seedNodes() {
   // Build mission nodes from FrameHub, enriched with mission types from warframestat
   const missionNodes: Array<{ nodeKey: string; name: string; planet: string; nodeType: 'mission'; missionType: string | null; masteryXp: number }> = []
 
-  for (const [planet, nodes] of Object.entries(frameHubData)) {
+  const unknownPlanets = new Set<string>()
+
+  for (const [rawPlanet, nodes] of Object.entries(frameHubData)) {
+    const planet = normalisePlanetName(rawPlanet)
+    if (!(REGION_NAMES as string[]).includes(planet)) unknownPlanets.add(planet)
+
     for (const [nodeKey, node] of Object.entries(nodes)) {
-      // Include SolNodes and SettlementNodes (Phobos), skip ClanNodes (Dark Sector)
-      if (!nodeKey.startsWith('SolNode') && !nodeKey.startsWith('SettlementNode')) continue
+      // SolNodes, SettlementNodes (Phobos) and TauNodes; skip ClanNodes (Dark Sector)
+      if (!isMissionNodeKey(nodeKey)) continue
 
-      // Get mission type from warframestat if available
-      const wsNode = warframestatData[nodeKey]
-      const missionType = wsNode?.type || null
+      const override = TAU_NODE_OVERRIDES[nodeKey]
+      // Mission type from warframestat if available (it has no Tau nodes yet)
+      const missionType = override?.missionType ?? warframestatData[nodeKey]?.type ?? null
 
-      const masteryXp = ZERO_MASTERY_PLANETS.has(planet) || ZERO_MASTERY_NODES.has(nodeKey) ? 0 : (node.xp ?? DEFAULT_NODE_XP)
+      const masteryXp = !getRegion(planet).grantsMastery || ZERO_MASTERY_NODES.has(nodeKey)
+        ? 0
+        : (node.xp ?? DEFAULT_NODE_XP)
 
       missionNodes.push({
         nodeKey,
-        name: node.name,
+        name: override?.name ?? node.name.trim(),
         planet,
         nodeType: 'mission',
         missionType,
         masteryXp,
       })
     }
+  }
+
+  if (unknownPlanets.size > 0) {
+    log.warn(`Planets missing from REGIONS (will show under "Other", 0 XP): ${[...unknownPlanets].join(', ')}`)
   }
 
   log.info(`FrameHub: ${missionNodes.length} mission nodes`)
@@ -107,17 +122,38 @@ async function seedNodes() {
   const totalXp = nodesToInsert.reduce((sum, n) => sum + n.masteryXp, 0)
   log.info(`  - Total XP: ${totalXp.toLocaleString()}`)
 
-  // Clear existing nodes and insert fresh data
-  log.info('Clearing existing nodes...')
-  await db.delete(schema.playerNodes)
-  await db.delete(schema.nodes)
-
-  log.info('Inserting nodes into database...')
+  // Upsert on nodeKey so existing player completions survive a reseed
+  log.info('Upserting nodes...')
   const BATCH_SIZE = 100
   for (let i = 0; i < nodesToInsert.length; i += BATCH_SIZE) {
     const batch = nodesToInsert.slice(i, i + BATCH_SIZE)
-    await db.insert(schema.nodes).values(batch)
-    log.info(`Inserted ${Math.min(i + BATCH_SIZE, nodesToInsert.length)}/${nodesToInsert.length}`)
+    await db
+      .insert(schema.nodes)
+      .values(batch)
+      .onConflictDoUpdate({
+        target: schema.nodes.nodeKey,
+        set: {
+          name: sql`excluded.name`,
+          planet: sql`excluded.planet`,
+          nodeType: sql`excluded.node_type`,
+          missionType: sql`excluded.mission_type`,
+          masteryXp: sql`excluded.mastery_xp`,
+        },
+      })
+    log.info(`Upserted ${Math.min(i + BATCH_SIZE, nodesToInsert.length)}/${nodesToInsert.length}`)
+  }
+
+  // Remove nodes that no longer exist upstream (and their completions)
+  const seededKeys = nodesToInsert.map(n => n.nodeKey)
+  const stale = await db
+    .select({ id: schema.nodes.id, nodeKey: schema.nodes.nodeKey })
+    .from(schema.nodes)
+    .where(notInArray(schema.nodes.nodeKey, seededKeys))
+  if (stale.length > 0) {
+    const staleIds = stale.map(n => n.id)
+    await db.delete(schema.playerNodes).where(inArray(schema.playerNodes.nodeId, staleIds))
+    await db.delete(schema.nodes).where(inArray(schema.nodes.id, staleIds))
+    log.info(`Removed ${stale.length} stale nodes: ${stale.map(n => n.nodeKey).join(', ')}`)
   }
 
   log.info('Node seed complete!')

@@ -1,4 +1,4 @@
-import { MasteryState, type ItemAcquisitionData } from '@warframe-tracker/shared';
+import { MasteryState, type ItemAcquisitionData, type RegionRotation, type StarChartSystem } from '@warframe-tracker/shared';
 
 export { MasteryState, type ItemAcquisitionData };
 
@@ -261,17 +261,30 @@ export interface NodeWithCompletion {
 	completed: boolean;
 }
 
-export interface PlanetProgress {
-	name: string;
+interface StarChartProgressCounts {
 	completed: number;
 	total: number;
 	xpEarned: number;
 	xpTotal: number;
+}
+
+export interface PlanetProgress extends StarChartProgressCounts {
+	name: string;
+	grantsMastery: boolean;
+	rotation?: RegionRotation;
 	nodes: NodeWithCompletion[];
 }
 
-export interface StarChartProgress {
+export interface SystemProgress extends StarChartProgressCounts {
+	id: StarChartSystem;
+	label: string;
+	hasSteelPath: boolean;
 	planets: PlanetProgress[];
+}
+
+export interface StarChartProgress {
+	systems: SystemProgress[];
+	/** Mastery-bearing nodes only, across all systems */
 	summary: {
 		completedNodes: number;
 		totalNodes: number;
