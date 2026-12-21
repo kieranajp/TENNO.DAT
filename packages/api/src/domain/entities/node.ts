@@ -2,7 +2,6 @@ import {
   STAR_CHART_SYSTEMS,
   getRegion,
   regionOrder,
-  type RegionRotation,
   type StarChartSystem,
 } from '@warframe-tracker/shared'
 
@@ -38,7 +37,6 @@ interface Progress {
 export interface PlanetProgress extends Progress {
   name: string
   grantsMastery: boolean
-  rotation?: RegionRotation
   nodes: NodeWithCompletion[]
 }
 
@@ -84,7 +82,8 @@ function sumProgress(items: Progress[]): Progress {
 
 /**
  * Group nodes into systems → planets, ordered per the shared REGIONS config.
- * Within a system, mastery-granting regions come first.
+ * Within a system, mastery-granting regions come first; within a planet,
+ * nodes that award mastery come first.
  *
  * Steel Path: junctions have no Steel Path variant so they're dropped, and
  * systems without Steel Path (Railjack) come back with no planets.
@@ -112,11 +111,12 @@ export function buildStarChartProgress(nodes: NodeWithCompletion[], steelPath: b
           .filter(name => getRegion(name).system === system.id)
           .map(name => {
             const region = getRegion(name)
-            const planetNodes = byPlanet.get(name)!
+            const planetNodes = [...byPlanet.get(name)!].sort(
+              (a, b) => Number(b.masteryXp > 0) - Number(a.masteryXp > 0)
+            )
             return {
               name,
               grantsMastery: region.grantsMastery,
-              ...(region.rotation ? { rotation: region.rotation } : {}),
               ...tally(planetNodes),
               nodes: planetNodes,
             }

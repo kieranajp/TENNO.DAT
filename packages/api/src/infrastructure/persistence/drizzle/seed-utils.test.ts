@@ -16,6 +16,7 @@ import {
   isMissionNodeKey,
   normalisePlanetName,
   TAU_NODE_OVERRIDES,
+  FORNAX_NON_MASTERY_NODES,
 } from './seed-utils'
 import { getRegion } from '@warframe-tracker/shared'
 
@@ -79,6 +80,16 @@ describe('seed-utils', () => {
 
     it('covers the 12 mastery-awarding Tau nodes', () => {
       expect(Object.keys(TAU_NODE_OVERRIDES)).toHaveLength(12)
+    })
+  })
+
+  describe('FORNAX_NON_MASTERY_NODES', () => {
+    it('lists the six Fornax missions that award no mastery', () => {
+      expect(FORNAX_NON_MASTERY_NODES).toHaveLength(6)
+      for (const node of FORNAX_NON_MASTERY_NODES) {
+        expect(node.key).toMatch(/^TauNode\d+$/)
+        expect(TAU_NODE_OVERRIDES).not.toHaveProperty(node.key)
+      }
     })
   })
 

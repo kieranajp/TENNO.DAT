@@ -256,15 +256,6 @@ test.describe('Star Chart Page - Zero mastery regions', () => {
     expect(order.indexOf('LUA')).toBeGreaterThan(order.indexOf('DIVIDER'))
   })
 
-  test('mastery only hides zero-XP planets', async ({ page }) => {
-    await page.goto('/starchart', { waitUntil: 'networkidle' })
-
-    await page.locator('label', { hasText: 'MASTERY ONLY' }).click()
-
-    await expect(page.locator('.planet-card', { hasText: 'LUA' })).toHaveCount(0)
-    await expect(page.locator('.no-mastery-divider')).toHaveCount(0)
-    await expect(page.locator('.planet-card', { hasText: 'EARTH' })).toBeVisible()
-  })
 })
 
 test.describe('Star Chart Page - Steel Path availability', () => {
@@ -282,31 +273,5 @@ test.describe('Star Chart Page - Steel Path availability', () => {
     await page.locator('.system-tab[data-system="proxima"]').click()
 
     await expect(page.locator('.empty-state')).toContainText('RAILJACK HAS NO STEEL PATH')
-  })
-})
-
-test.describe('Star Chart Page - Tau rotation', () => {
-  test('shows the active mastery window with time left', async ({ page }) => {
-    await page.clock.setFixedTime(new Date('2025-01-15T12:30:00Z'))
-    await page.goto('/starchart?system=tau', { waitUntil: 'networkidle' })
-
-    const strip = page.locator('.planet-card', { hasText: 'FORNAX' }).locator('.rotation-strip')
-    await expect(strip).toHaveClass(/active/)
-    await expect(strip).toContainText('MASTERY SET ACTIVE · 1h 30m left')
-  })
-
-  test('counts down to the next mastery window', async ({ page }) => {
-    await page.clock.setFixedTime(new Date('2025-01-15T14:15:00Z'))
-    await page.goto('/starchart?system=tau', { waitUntil: 'networkidle' })
-
-    const strip = page.locator('.planet-card', { hasText: 'FORNAX' }).locator('.rotation-strip')
-    await expect(strip).not.toHaveClass(/active/)
-    await expect(strip).toContainText('Mastery set in 1h 45m')
-  })
-
-  test('only shows the rotation on the rotating planet', async ({ page }) => {
-    await page.goto('/starchart?system=tau', { waitUntil: 'networkidle' })
-
-    await expect(page.locator('.planet-card', { hasText: 'PERITA' }).locator('.rotation-strip')).toHaveCount(0)
   })
 })

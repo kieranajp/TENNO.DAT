@@ -12,6 +12,7 @@ import {
   JUNCTIONS,
   ZERO_MASTERY_NODES,
   TAU_NODE_OVERRIDES,
+  FORNAX_NON_MASTERY_NODES,
 } from './seed-utils'
 
 const log = createLogger('SeedNodes')
@@ -112,10 +113,23 @@ async function seedNodes() {
     masteryXp: JUNCTION_XP,
   }))
 
-  const nodesToInsert = [...missionNodes, ...railjackNodes, ...junctionNodes]
+  const frameHubKeys = new Set(missionNodes.map(n => n.nodeKey))
+  const fornaxNonMasteryNodes = FORNAX_NON_MASTERY_NODES
+    .filter(n => !frameHubKeys.has(n.key))
+    .map(n => ({
+      nodeKey: n.key,
+      name: n.name,
+      planet: 'Fornax',
+      nodeType: 'mission' as const,
+      missionType: n.missionType,
+      masteryXp: 0,
+    }))
+
+  const nodesToInsert = [...missionNodes, ...fornaxNonMasteryNodes, ...railjackNodes, ...junctionNodes]
 
   log.info(`Total: ${nodesToInsert.length} masterable nodes`)
   log.info(`  - Missions: ${missionNodes.length}`)
+  log.info(`  - Fornax non-mastery: ${fornaxNonMasteryNodes.length}`)
   log.info(`  - Railjack: ${railjackNodes.length}`)
   log.info(`  - Junctions: ${junctionNodes.length}`)
 

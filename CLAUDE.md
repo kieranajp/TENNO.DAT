@@ -48,11 +48,10 @@ pnpm monorepo: **api** (Hono + hexagonal), **web** (SvelteKit 2 + Svelte 5), **s
 - Sources: `@wfcd/items` library + manual overrides (Venari, Sirocco)
 
 ### Star Chart Regions
-- `packages/shared/src/planets.ts` `REGIONS` is the single source of truth: system (`origin`/`tau`/`proxima`/`other`), `grantsMastery`, optional `rotation`. Insertion order = display order
+- `packages/shared/src/planets.ts` `REGIONS` is the single source of truth: system (`origin`/`tau`/`proxima`/`other`), `grantsMastery`. Insertion order = display order
 - Seeder accepts `SolNode*`, `SettlementNode*`, `TauNode*` from FrameHub; planet names normalised against `REGIONS`; unknown planets warn and land in "Other" with 0 XP
 - Tau names/mission types come from `TAU_NODE_OVERRIDES` in `seed-utils.ts` (warframestat lacks Tau, FrameHub names are junk)
 - Star chart total: 29,569 XP per pass (×2 with Steel Path). Railjack, Dark Refractory, Lua/Void/Kuva/Deimos/Zariman/Duviri/Höllvania give 0
-- One Tau planet (Fornax) only awards mastery during alternating 2h UTC windows (00–02, 04–06…) — `tauMasteryWindow()`
 - Grouping lives in `buildStarChartProgress()` (`domain/entities/node.ts`); Steel Path drops junctions and Railjack
 - `db:seed-nodes` upserts on `nodeKey` and only deletes stale nodes, so reseeding doesn't wipe player progress
 

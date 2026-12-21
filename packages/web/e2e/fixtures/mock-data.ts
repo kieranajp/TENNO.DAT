@@ -386,7 +386,6 @@ export const mockStarChartProgress: StarChartProgress = {
         {
           name: 'Fornax',
           grantsMastery: true,
-          rotation: 'tau-alternating-2h',
           completed: 1,
           total: 6,
           xpEarned: 150,

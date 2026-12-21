@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { onMount, onDestroy } from 'svelte';
+	import { onMount } from 'svelte';
 	import { page } from '$app/stores';
 	import { goto } from '$app/navigation';
-	import { STAR_CHART_SYSTEMS, tauMasteryWindow, type StarChartSystem } from '@warframe-tracker/shared';
+	import { STAR_CHART_SYSTEMS, type StarChartSystem } from '@warframe-tracker/shared';
 	import {
 		getStarChartNodes,
 		type StarChartProgress,
@@ -17,10 +17,7 @@
 	let steelPath = $state(false);
 	let system: StarChartSystem = $state('origin');
 	let filter: 'all' | 'incomplete' | 'completed' = $state('all');
-	let masteryOnly = $state(false);
 	let expandedPlanets = $state<Set<string>>(new Set());
-	let now = $state(new Date());
-	let clockTimer: ReturnType<typeof setInterval> | undefined;
 
 	async function loadData() {
 		loading = true;
@@ -37,10 +34,7 @@
 			system = urlSystem as StarChartSystem;
 		}
 		loadData();
-		clockTimer = setInterval(() => (now = new Date()), 30_000);
 	});
-
-	onDestroy(() => clearInterval(clockTimer));
 
 	function selectSystem(id: StarChartSystem) {
 		system = id;
@@ -65,7 +59,6 @@
 	}
 
 	function nodeVisible(node: NodeWithCompletion): boolean {
-		if (masteryOnly && node.masteryXp === 0) return false;
 		if (filter === 'incomplete') return !node.completed;
 		if (filter === 'completed') return node.completed;
 		return true;
@@ -83,15 +76,6 @@
 	let noMasteryPlanets = $derived(filteredPlanets.filter((p) => !p.grantsMastery));
 	// Badging "NO MR" only means something when the system mixes both kinds
 	let systemHasMastery = $derived(currentSystem?.planets.some((p) => p.grantsMastery) ?? false);
-
-	let tauWindow = $derived(tauMasteryWindow(now));
-
-	function formatDuration(ms: number): string {
-		const totalMinutes = Math.max(1, Math.ceil(ms / 60_000));
-		const hours = Math.floor(totalMinutes / 60);
-		const minutes = totalMinutes % 60;
-		return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
-	}
 
 	function getProgressPercent(planet: PlanetProgress): number {
 		return planet.total > 0 ? (planet.completed / planet.total) * 100 : 0;
@@ -171,12 +155,6 @@
 				</button>
 			</div>
 
-			<label class="checkbox-retro">
-				<input type="checkbox" bind:checked={masteryOnly} />
-				<span class="checkmark"></span>
-				MASTERY ONLY
-			</label>
-
 			<div
 				class="mode-toggle"
 				class:disabled={steelPathUnavailable}
@@ -226,17 +204,6 @@
 				</div>
 			</div>
 		</div>
-
-		{#if planet.rotation === 'tau-alternating-2h'}
-			<div class="rotation-strip" class:active={tauWindow.active}>
-				<span class="material-icons">schedule</span>
-				{#if tauWindow.active}
-					MASTERY SET ACTIVE · {formatDuration(tauWindow.msRemaining)} left
-				{:else}
-					Mastery set in {formatDuration(tauWindow.msRemaining)}
-				{/if}
-			</div>
-		{/if}
 
 		{#if expandedPlanets.has(planet.name)}
 			<div class="planet-nodes">
@@ -604,24 +571,5 @@
 		border: 1px solid $gray-400
 		color: $gray-500
 		background: white
-
-	.rotation-strip
-		display: flex
-		align-items: center
-		gap: 0.4rem
-		padding: 0.3rem 1rem
-		font-family: $font-family-monospace
-		font-size: $font-size-xs
-		color: $gray-500
-		background: $gray-50
-		border-bottom: 1px solid $gray-300
-
-		.material-icons
-			font-size: 1rem
-
-		&.active
-			color: $kim-accent
-			font-weight: bold
-			background: $warning-bg
 
 </style>

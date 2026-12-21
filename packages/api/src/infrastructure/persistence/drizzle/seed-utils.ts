@@ -278,7 +278,7 @@ export function normalisePlanetName(raw: string): string {
  * mission types. Fornax nodes have no names in-game, so they're named by route.
  */
 export const TAU_NODE_OVERRIDES: Record<string, { name: string; missionType: string }> = {
-  // Fornax (mastery-awarding rotation set only)
+  // Fornax: the set that awards mastery
   TauNode102: { name: 'Lastbloom Lounge → Manifold 90-BF', missionType: 'Assassination' },
   TauNode104: { name: 'Lastbloom Lounge → Manifold 90-BF', missionType: 'Void Cascade' },
   TauNode112: { name: 'Lastbloom Lounge → Elder Rustgarden', missionType: 'Mayhem' },
@@ -293,3 +293,16 @@ export const TAU_NODE_OVERRIDES: Record<string, { name: string; missionType: str
   TauNode155: { name: 'Coral', missionType: 'Harvest' },
   TauNode156: { name: 'Basalt', missionType: 'Convoy' },
 }
+
+/**
+ * Fornax's other set of six missions. They award no mastery, and FrameHub
+ * doesn't list them.
+ */
+export const FORNAX_NON_MASTERY_NODES: Array<{ key: string; name: string; missionType: string }> = [
+  { key: 'TauNode103', name: 'Elder Rustgarden → Manifold 90-BF', missionType: 'Assassination' },
+  { key: 'TauNode105', name: 'Elder Rustgarden → Manifold 90-BF', missionType: 'Void Cascade' },
+  { key: 'TauNode113', name: 'Manifold 90-BF → Lastbloom Lounge', missionType: 'Mayhem' },
+  { key: 'TauNode121', name: 'Elder Rustgarden → Lastbloom Lounge', missionType: 'Racket' },
+  { key: 'TauNode123', name: 'Elder Rustgarden → Lastbloom Lounge', missionType: 'Spy' },
+  { key: 'TauNode125', name: 'Manifold 90-BF → Elder Rustgarden', missionType: 'Survival' },
+]

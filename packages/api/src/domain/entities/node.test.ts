@@ -51,11 +51,21 @@ describe('buildStarChartProgress', () => {
     expect(systemOf(progress, 'origin').planets.map(p => p.name)).toEqual(['Earth', 'Venus', 'Lua'])
   })
 
-  it('flags mastery and rotation per planet', () => {
-    const tau = systemOf(buildStarChartProgress(fixture(), false), 'tau')
-    expect(tau.planets[0]).toMatchObject({ name: 'Fornax', grantsMastery: true, rotation: 'tau-alternating-2h' })
-    expect(tau.planets[1]).toMatchObject({ name: 'Perita', grantsMastery: true })
-    expect(tau.planets[1]).not.toHaveProperty('rotation')
+  it('flags mastery per planet', () => {
+    const origin = systemOf(buildStarChartProgress(fixture(), false), 'origin')
+    expect(origin.planets.find(p => p.name === 'Earth')).toMatchObject({ grantsMastery: true })
+    expect(origin.planets.find(p => p.name === 'Lua')).toMatchObject({ grantsMastery: false })
+  })
+
+  it('lists zero-mastery nodes after mastery nodes within a planet', () => {
+    const nodes = [
+      node('Fornax', { name: 'B off-set', masteryXp: 0 }),
+      node('Fornax', { name: 'A mastery', masteryXp: 150 }),
+      node('Fornax', { name: 'C off-set', masteryXp: 0 }),
+      node('Fornax', { name: 'D mastery', masteryXp: 250 }),
+    ]
+    const fornax = systemOf(buildStarChartProgress(nodes, false), 'tau').planets[0]
+    expect(fornax.nodes.map(n => n.name)).toEqual(['A mastery', 'D mastery', 'B off-set', 'C off-set'])
   })
 
   it('totals each planet and system', () => {

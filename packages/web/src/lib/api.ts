@@ -1,4 +1,4 @@
-import { MasteryState, type ItemAcquisitionData, type RegionRotation, type StarChartSystem } from '@warframe-tracker/shared';
+import { MasteryState, type ItemAcquisitionData, type StarChartSystem } from '@warframe-tracker/shared';
 
 export { MasteryState, type ItemAcquisitionData };
 
@@ -271,7 +271,6 @@ interface StarChartProgressCounts {
 export interface PlanetProgress extends StarChartProgressCounts {
 	name: string;
 	grantsMastery: boolean;
-	rotation?: RegionRotation;
 	nodes: NodeWithCompletion[];
 }
 

@@ -15,13 +15,9 @@ export const STAR_CHART_SYSTEMS = [
 
 export type StarChartSystem = (typeof STAR_CHART_SYSTEMS)[number]['id']
 
-/** Mastery rotation schedules. Only one exists so far. */
-export type RegionRotation = 'tau-alternating-2h'
-
 export interface RegionConfig {
   system: StarChartSystem
   grantsMastery: boolean
-  rotation?: RegionRotation
 }
 
 const origin = (grantsMastery: boolean): RegionConfig => ({ system: 'origin', grantsMastery })
@@ -53,7 +49,7 @@ export const REGIONS = {
   Höllvania: origin(false),
 
   // Tau system
-  Fornax: { system: 'tau', grantsMastery: true, rotation: 'tau-alternating-2h' },
+  Fornax: { system: 'tau', grantsMastery: true },
   Perita: { system: 'tau', grantsMastery: true },
 
   // Railjack (no mastery for nodes; mastery comes from intrinsics)
@@ -83,20 +79,4 @@ export function getRegion(name: string): RegionConfig {
 export function regionOrder(name: string): number {
   const idx = REGION_NAMES.indexOf(name as RegionName)
   return idx === -1 ? REGION_NAMES.length : idx
-}
-
-const TWO_HOURS_MS = 2 * 60 * 60 * 1000
-
-/**
- * Tau rotation: one planet's missions alternate between two sets every two
- * hours (starting at even UTC hours). Only one set awards mastery, and it's
- * the one live during 00–02, 04–06, 08–10… UTC.
- */
-export function tauMasteryWindow(now: Date): { active: boolean; msRemaining: number } {
-  const ms = now.getTime()
-  const block = Math.floor(ms / TWO_HOURS_MS)
-  return {
-    active: block % 2 === 0,
-    msRemaining: (block + 1) * TWO_HOURS_MS - ms,
-  }
 }
