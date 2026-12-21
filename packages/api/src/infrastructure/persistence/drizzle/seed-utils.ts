@@ -3,6 +3,8 @@
  * Extracted for testability.
  */
 
+import { REGION_NAMES } from '@warframe-tracker/shared'
+
 // Railjack proxima regions for grouping
 export const RAILJACK_REGIONS: Record<string, string> = {
   'Earth': 'Earth Proxima',
@@ -227,18 +229,6 @@ export const JUNCTION_XP = 1000
 export const DEFAULT_NODE_XP = 24
 export const RAILJACK_NODE_XP = 0
 
-// Planets/regions whose nodes give 0 mastery XP
-export const ZERO_MASTERY_PLANETS = new Set([
-  'Deimos',
-  'Zariman',
-  'Duviri',
-  'Void',
-  'Lua',
-  'Kuva Fortress',
-  'Höllvania',
-  'Dark Refractory',
-])
-
 // Individual nodes that give 0 mastery XP despite being on mastery-granting planets
 export const ZERO_MASTERY_NODES = new Set([
   'SolNode94',  // Apollodorus (Mercury)
@@ -261,4 +251,58 @@ export const JUNCTIONS: Array<{ key: string; name: string; planet: string }> = [
   { key: 'NeptuneToPlutoJunction', name: 'Pluto Junction', planet: 'Neptune' },
   { key: 'ErisToSednaJunction', name: 'Sedna Junction', planet: 'Eris' },
   { key: 'PlutoToErisJunction', name: 'Eris Junction', planet: 'Pluto' },
+]
+
+// FrameHub node key prefixes that represent masterable mission nodes.
+// ClanNodes (Dark Sector) are deliberately excluded.
+export const MISSION_NODE_PREFIXES = ['SolNode', 'SettlementNode', 'TauNode'] as const
+
+export function isMissionNodeKey(key: string): boolean {
+  return MISSION_NODE_PREFIXES.some(prefix => key.startsWith(prefix))
+}
+
+const REGION_NAMES_LOWER = new Map(REGION_NAMES.map(name => [name.toLowerCase(), name as string]))
+
+/**
+ * Normalise a FrameHub planet name to its canonical REGIONS key
+ * (e.g. "FORNAX" -> "Fornax"). Unknown names are returned trimmed.
+ */
+export function normalisePlanetName(raw: string): string {
+  const trimmed = raw.trim()
+  return REGION_NAMES_LOWER.get(trimmed.toLowerCase()) ?? trimmed
+}
+
+/**
+ * Tau node names + mission types, from the official wiki.
+ * warframestat has no Tau nodes yet, and FrameHub's Fornax "names" are just
+ * mission types. Fornax nodes have no names in-game, so they're named by route.
+ */
+export const TAU_NODE_OVERRIDES: Record<string, { name: string; missionType: string }> = {
+  // Fornax: the set that awards mastery
+  TauNode102: { name: 'Lastbloom Lounge → Manifold 90-BF', missionType: 'Assassination' },
+  TauNode104: { name: 'Lastbloom Lounge → Manifold 90-BF', missionType: 'Void Cascade' },
+  TauNode112: { name: 'Lastbloom Lounge → Elder Rustgarden', missionType: 'Mayhem' },
+  TauNode124: { name: 'Lastbloom Lounge → Elder Rustgarden', missionType: 'Survival' },
+  TauNode122: { name: 'Manifold 90-BF → Lastbloom Lounge', missionType: 'Spy' },
+  TauNode120: { name: 'Manifold 90-BF → Elder Rustgarden', missionType: 'Racket' },
+  // Perita
+  TauNode151: { name: 'Olivine', missionType: 'Exterminate' },
+  TauNode152: { name: 'Ooid', missionType: 'Sandstorm Survival' },
+  TauNode153: { name: 'Garnet', missionType: 'Assassination' },
+  TauNode154: { name: 'Silica', missionType: 'Engineer Defense' },
+  TauNode155: { name: 'Coral', missionType: 'Harvest' },
+  TauNode156: { name: 'Basalt', missionType: 'Convoy' },
+}
+
+/**
+ * Fornax's other set of six missions. They award no mastery, and FrameHub
+ * doesn't list them.
+ */
+export const FORNAX_NON_MASTERY_NODES: Array<{ key: string; name: string; missionType: string }> = [
+  { key: 'TauNode103', name: 'Elder Rustgarden → Manifold 90-BF', missionType: 'Assassination' },
+  { key: 'TauNode105', name: 'Elder Rustgarden → Manifold 90-BF', missionType: 'Void Cascade' },
+  { key: 'TauNode113', name: 'Manifold 90-BF → Lastbloom Lounge', missionType: 'Mayhem' },
+  { key: 'TauNode121', name: 'Elder Rustgarden → Lastbloom Lounge', missionType: 'Racket' },
+  { key: 'TauNode123', name: 'Elder Rustgarden → Lastbloom Lounge', missionType: 'Spy' },
+  { key: 'TauNode125', name: 'Manifold 90-BF → Elder Rustgarden', missionType: 'Survival' },
 ]

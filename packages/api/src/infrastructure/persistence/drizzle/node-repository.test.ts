@@ -3,6 +3,9 @@ import { createTestDb, truncateAll } from './test-db'
 import { DrizzleNodeRepository } from './node-repository'
 import { nodes } from './schema'
 import type { DrizzleDb } from './connection'
+import type { StarChartProgress } from '../../../domain/ports/node-repository'
+
+const allPlanets = (progress: StarChartProgress) => progress.systems.flatMap(s => s.planets)
 
 let db: DrizzleDb
 let cleanup: () => Promise<void>
@@ -29,6 +32,14 @@ async function seedNodes() {
     { nodeKey: 'SolNode100', name: 'Tessera', planet: 'Venus', nodeType: 'mission', missionType: 'Defense', masteryXp: 63 },
     { nodeKey: 'SolNode101', name: 'E Gate', planet: 'Venus', nodeType: 'mission', missionType: 'Exterminate', masteryXp: 63 },
     { nodeKey: 'Junction1', name: 'Venus Junction', planet: 'Mercury', nodeType: 'junction', missionType: null, masteryXp: 1000 },
+  ]).returning()
+}
+
+async function seedTauAndOthers() {
+  return db.insert(nodes).values([
+    { nodeKey: 'TauNode153', name: 'Garnet', planet: 'Perita', nodeType: 'mission', missionType: 'Assassination', masteryXp: 250 },
+    { nodeKey: 'SolNode256', name: 'The Descendia', planet: 'Dark Refractory', nodeType: 'mission', missionType: null, masteryXp: 0 },
+    { nodeKey: 'CrewBattleNode501', name: 'Mordo Cluster', planet: 'Saturn Proxima', nodeType: 'railjack', missionType: 'Skirmish', masteryXp: 0 },
   ]).returning()
 }
 
@@ -60,8 +71,7 @@ describe('DrizzleNodeRepository', () => {
         { nodeKey: 'SolNode2', completes: 3, isSteelPath: false },
       ])
 
-      const progress = await repo.getNodesWithCompletion(playerId, false)
-      const mercury = progress.planets.find(p => p.name === 'Mercury')!
+      const mercury = allPlanets(await repo.getNodesWithCompletion(playerId, false)).find(p => p.name === 'Mercury')!
       expect(mercury.completed).toBe(2)
     })
 
@@ -76,8 +86,7 @@ describe('DrizzleNodeRepository', () => {
         { nodeKey: 'SolNode1', completes: 10, isSteelPath: false },
       ])
 
-      const progress = await repo.getNodesWithCompletion(playerId, false)
-      const mercury = progress.planets.find(p => p.name === 'Mercury')!
+      const mercury = allPlanets(await repo.getNodesWithCompletion(playerId, false)).find(p => p.name === 'Mercury')!
       const terminus = mercury.nodes.find(n => n.nodeKey === 'SolNode1')!
       expect(terminus.completed).toBe(true) // just checking it's still marked complete
     })
@@ -107,8 +116,8 @@ describe('DrizzleNodeRepository', () => {
       const normal = await repo.getNodesWithCompletion(playerId, false)
       const steelPath = await repo.getNodesWithCompletion(playerId, true)
 
-      const mercNormal = normal.planets.find(p => p.name === 'Mercury')!
-      const mercSteel = steelPath.planets.find(p => p.name === 'Mercury')!
+      const mercNormal = allPlanets(normal).find(p => p.name === 'Mercury')!
+      const mercSteel = allPlanets(steelPath).find(p => p.name === 'Mercury')!
 
       expect(mercNormal.completed).toBe(1)
       expect(mercSteel.completed).toBe(1)
@@ -160,17 +169,17 @@ describe('DrizzleNodeRepository', () => {
         { nodeKey: 'SolNode1', completes: 5, isSteelPath: false },
       ])
 
-      const progress = await repo.getNodesWithCompletion(playerId, false)
+      const planets = allPlanets(await repo.getNodesWithCompletion(playerId, false))
 
       // Mercury has 4 nodes (3 missions + 1 junction)
-      const mercury = progress.planets.find(p => p.name === 'Mercury')!
+      const mercury = planets.find(p => p.name === 'Mercury')!
       expect(mercury.total).toBe(4)
       expect(mercury.completed).toBe(1)
       expect(mercury.xpEarned).toBe(63) // Just Terminus
       expect(mercury.xpTotal).toBe(63 * 3 + 1000) // 3 missions + junction
 
       // Venus has 2 nodes
-      const venus = progress.planets.find(p => p.name === 'Venus')!
+      const venus = planets.find(p => p.name === 'Venus')!
       expect(venus.total).toBe(2)
       expect(venus.completed).toBe(0)
     })
@@ -196,6 +205,26 @@ describe('DrizzleNodeRepository', () => {
       const progress = await repo.getNodesWithCompletion('NoSuchPlayer', false)
       expect(progress.summary.completedNodes).toBe(0)
       expect(progress.summary.totalNodes).toBe(6)
+    })
+
+    it('groups Tau, Railjack and Dark Refractory into their own systems', async () => {
+      await seedNodes()
+      await seedTauAndOthers()
+      await repo.upsertCompletions('TestPlayer', [
+        { nodeKey: 'TauNode153', completes: 1, isSteelPath: false },
+      ])
+
+      const progress = await repo.getNodesWithCompletion('TestPlayer', false)
+      const names = (id: string) => progress.systems.find(s => s.id === id)!.planets.map(p => p.name)
+
+      expect(names('origin')).toEqual(['Venus', 'Mercury'])
+      expect(names('tau')).toEqual(['Perita'])
+      expect(names('proxima')).toEqual(['Saturn Proxima'])
+      expect(names('other')).toEqual(['Dark Refractory'])
+
+      // Zero-XP nodes don't count towards the mastery summary
+      expect(progress.summary.totalNodes).toBe(7)
+      expect(progress.summary.completedXP).toBe(250)
     })
   })
 })

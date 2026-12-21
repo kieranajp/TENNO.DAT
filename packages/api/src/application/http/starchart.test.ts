@@ -21,16 +21,28 @@ describe('Starchart Routes', () => {
   describe('GET /starchart/nodes', () => {
     it('returns star chart progress for normal mode by default', async () => {
       const mockProgress = {
-        planets: [
+        systems: [
           {
-            name: 'Earth',
+            id: 'origin' as const,
+            label: 'Origin',
+            hasSteelPath: true,
             completed: 8,
             total: 10,
             xpEarned: 800,
             xpTotal: 1000,
-            nodes: [
-              { id: 1, nodeKey: 'SolNode1', name: 'Cervantes', planet: 'Earth', nodeType: 'mission' as const, missionType: 'Spy', masteryXp: 100, completed: true },
-              { id: 2, nodeKey: 'SolNode2', name: 'E Prime', planet: 'Earth', nodeType: 'mission' as const, missionType: 'Exterminate', masteryXp: 100, completed: true },
+            planets: [
+              {
+                name: 'Earth',
+                grantsMastery: true,
+                completed: 8,
+                total: 10,
+                xpEarned: 800,
+                xpTotal: 1000,
+                nodes: [
+                  { id: 1, nodeKey: 'SolNode1', name: 'Cervantes', planet: 'Earth', nodeType: 'mission' as const, missionType: 'Spy', masteryXp: 100, completed: true },
+                  { id: 2, nodeKey: 'SolNode2', name: 'E Prime', planet: 'Earth', nodeType: 'mission' as const, missionType: 'Exterminate', masteryXp: 100, completed: true },
+                ],
+              },
             ],
           },
         ],
@@ -54,7 +66,7 @@ describe('Starchart Routes', () => {
 
     it('returns steel path progress when steelPath=true', async () => {
       const mockProgress = {
-        planets: [],
+        systems: [],
         summary: {
           completedNodes: 0,
           totalNodes: 10,
@@ -73,7 +85,7 @@ describe('Starchart Routes', () => {
 
     it('treats steelPath=false explicitly as normal mode', async () => {
       vi.mocked(container.nodeRepo.getNodesWithCompletion).mockResolvedValue({
-        planets: [],
+        systems: [],
         summary: { completedNodes: 0, totalNodes: 0, completedXP: 0, totalXP: 0 },
       })
 

@@ -13,7 +13,12 @@ import {
   DEFAULT_NODE_XP,
   RAILJACK_NODE_XP,
   JUNCTIONS,
+  isMissionNodeKey,
+  normalisePlanetName,
+  TAU_NODE_OVERRIDES,
+  FORNAX_NON_MASTERY_NODES,
 } from './seed-utils'
+import { getRegion } from '@warframe-tracker/shared'
 
 describe('seed-utils', () => {
   describe('parseRailjackPlanet', () => {
@@ -38,6 +43,61 @@ describe('seed-utils', () => {
 
     it('handles empty string', () => {
       expect(parseRailjackPlanet('')).toBe('Unknown Proxima')
+    })
+  })
+
+  describe('isMissionNodeKey', () => {
+    it.each(['SolNode1', 'SettlementNode3', 'TauNode102'])('accepts %s', (key) => {
+      expect(isMissionNodeKey(key)).toBe(true)
+    })
+
+    it.each(['ClanNode2', 'CrewBattleNode501', 'PeritaHub', 'FornaxCasinoHub'])('rejects %s', (key) => {
+      expect(isMissionNodeKey(key)).toBe(false)
+    })
+  })
+
+  describe('normalisePlanetName', () => {
+    it('maps FrameHub casing onto canonical region names', () => {
+      expect(normalisePlanetName('FORNAX')).toBe('Fornax')
+      expect(normalisePlanetName('kuva fortress')).toBe('Kuva Fortress')
+    })
+
+    it('keeps canonical names as-is', () => {
+      expect(normalisePlanetName('Höllvania')).toBe('Höllvania')
+    })
+
+    it('trims and passes through unknown names', () => {
+      expect(normalisePlanetName('  New Place ')).toBe('New Place')
+    })
+  })
+
+  describe('TAU_NODE_OVERRIDES', () => {
+    it('only contains TauNode keys', () => {
+      for (const key of Object.keys(TAU_NODE_OVERRIDES)) {
+        expect(key).toMatch(/^TauNode\d+$/)
+      }
+    })
+
+    it('covers the 12 mastery-awarding Tau nodes', () => {
+      expect(Object.keys(TAU_NODE_OVERRIDES)).toHaveLength(12)
+    })
+  })
+
+  describe('FORNAX_NON_MASTERY_NODES', () => {
+    it('lists the six Fornax missions that award no mastery', () => {
+      expect(FORNAX_NON_MASTERY_NODES).toHaveLength(6)
+      for (const node of FORNAX_NON_MASTERY_NODES) {
+        expect(node.key).toMatch(/^TauNode\d+$/)
+        expect(TAU_NODE_OVERRIDES).not.toHaveProperty(node.key)
+      }
+    })
+  })
+
+  describe('region mastery', () => {
+    it('zero-mastery regions are driven by the shared REGIONS config', () => {
+      expect(getRegion('Dark Refractory').grantsMastery).toBe(false)
+      expect(getRegion('Lua').grantsMastery).toBe(false)
+      expect(getRegion('Perita').grantsMastery).toBe(true)
     })
   })
 
