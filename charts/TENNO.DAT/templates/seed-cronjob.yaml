@@ -1,7 +1,7 @@
 apiVersion: batch/v1
 kind: CronJob
 metadata:
-  name: {{ .Release.Name }}-seed-items
+  name: {{ .Release.Name }}-seed
   namespace: {{ .Release.Namespace }}
   labels:
     app: {{ .Release.Name }}-seed
@@ -38,9 +38,9 @@ spec:
               type: RuntimeDefault
           restartPolicy: OnFailure
           containers:
-          - name: seed-items
+          - name: seed
             image: {{ .Values.api.image.repository }}:{{ .Values.api.image.tag }}
-            command: ["pnpm", "--filter", "api", "db:seed-items"]
+            command: ["pnpm", "--filter", "api", "db:seed"]
             securityContext:
               allowPrivilegeEscalation: false
               runAsNonRoot: true

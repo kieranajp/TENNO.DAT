@@ -54,6 +54,7 @@ pnpm monorepo: **api** (Hono + hexagonal), **web** (SvelteKit 2 + Svelte 5), **s
 - Star chart total: 29,569 XP per pass (×2 with Steel Path). Railjack, Dark Refractory, Lua/Void/Kuva/Deimos/Zariman/Duviri/Höllvania give 0
 - Grouping lives in `buildStarChartProgress()` (`domain/entities/node.ts`); Steel Path drops Railjack only (junctions have Steel Path completions too)
 - `db:seed-nodes` upserts on `nodeKey` and only deletes stale nodes, so reseeding doesn't wipe player progress
+- In the cluster, nodes are seeded by the daily `seed` CronJob (`db:seed` = items then nodes), not the init container: the node seed fetches from warframestat and GitHub, and an outage there shouldn't block pod startup
 
 ## Adding Categories
 
