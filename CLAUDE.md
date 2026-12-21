@@ -52,7 +52,7 @@ pnpm monorepo: **api** (Hono + hexagonal), **web** (SvelteKit 2 + Svelte 5), **s
 - Seeder accepts `SolNode*`, `SettlementNode*`, `TauNode*` from FrameHub; planet names normalised against `REGIONS`; unknown planets warn and land in "Other" with 0 XP
 - Tau names/mission types come from `TAU_NODE_OVERRIDES` in `seed-utils.ts` (warframestat lacks Tau, FrameHub names are junk)
 - Star chart total: 29,569 XP per pass (×2 with Steel Path). Railjack, Dark Refractory, Lua/Void/Kuva/Deimos/Zariman/Duviri/Höllvania give 0
-- Grouping lives in `buildStarChartProgress()` (`domain/entities/node.ts`); Steel Path drops junctions and Railjack
+- Grouping lives in `buildStarChartProgress()` (`domain/entities/node.ts`); Steel Path drops Railjack only (junctions have Steel Path completions too)
 - `db:seed-nodes` upserts on `nodeKey` and only deletes stale nodes, so reseeding doesn't wipe player progress
 
 ## Adding Categories

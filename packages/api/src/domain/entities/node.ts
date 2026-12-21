@@ -85,13 +85,11 @@ function sumProgress(items: Progress[]): Progress {
  * Within a system, mastery-granting regions come first; within a planet,
  * nodes that award mastery come first.
  *
- * Steel Path: junctions have no Steel Path variant so they're dropped, and
- * systems without Steel Path (Railjack) come back with no planets.
+ * Steel Path: systems without Steel Path (Railjack) come back with no planets.
  */
 export function buildStarChartProgress(nodes: NodeWithCompletion[], steelPath: boolean): StarChartProgress {
   const byPlanet = new Map<string, NodeWithCompletion[]>()
   for (const node of nodes) {
-    if (steelPath && node.nodeType === 'junction') continue
     const list = byPlanet.get(node.planet) ?? []
     list.push(node)
     byPlanet.set(node.planet, list)

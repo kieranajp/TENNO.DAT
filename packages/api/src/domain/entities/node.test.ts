@@ -81,11 +81,18 @@ describe('buildStarChartProgress', () => {
   })
 
   describe('Steel Path', () => {
-    it('drops junctions', () => {
-      const origin = systemOf(buildStarChartProgress(fixture(), true), 'origin')
-      const earth = origin.planets.find(p => p.name === 'Earth')!
-      expect(earth.nodes.every(n => n.nodeType !== 'junction')).toBe(true)
-      expect(earth.total).toBe(2)
+    it('keeps completed and incomplete junctions, with their XP', () => {
+      const nodes = [
+        node('Earth', { masteryXp: 100, completed: true }),
+        node('Earth', { nodeType: 'junction', masteryXp: 1000, completed: true }),
+        node('Venus', { nodeType: 'junction', masteryXp: 1000, completed: false }),
+      ]
+      const progress = buildStarChartProgress(nodes, true)
+      const origin = systemOf(progress, 'origin')
+
+      expect(origin.planets.find(p => p.name === 'Earth')).toMatchObject({ total: 2, xpEarned: 1100, xpTotal: 1100 })
+      expect(origin.planets.find(p => p.name === 'Venus')).toMatchObject({ total: 1, xpEarned: 0, xpTotal: 1000 })
+      expect(progress.summary).toEqual({ completedNodes: 2, totalNodes: 3, completedXP: 1100, totalXP: 2100 })
     })
 
     it('returns Railjack with no planets', () => {
@@ -93,10 +100,10 @@ describe('buildStarChartProgress', () => {
       expect(proxima).toMatchObject({ hasSteelPath: false, planets: [], total: 0 })
     })
 
-    it('excludes junctions and Railjack from the summary', () => {
+    it('excludes Railjack but not junctions from the summary', () => {
       const { summary } = buildStarChartProgress(fixture(), true)
-      expect(summary.totalNodes).toBe(5)
-      expect(summary.totalXP).toBe(700)
+      expect(summary.totalNodes).toBe(6)
+      expect(summary.totalXP).toBe(1700)
     })
   })
 
